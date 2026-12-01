@@ -102,7 +102,7 @@ export class TicketService {
     return { launchUrl: url.toString(), expiresAt: expiresAt.toISOString() };
   }
 
-  async consume(ticket: string, expectedAppId: string, expectedConnectionId: string): Promise<{
+  async consume(ticket: string, expectedAppId: string): Promise<{
     userId: string;
     accountId: string;
     projectId: string;
@@ -122,7 +122,6 @@ export class TicketService {
              AND g.project_id = t.project_id
            JOIN studio_registrations r ON r.connection_id = t.connection_id
           WHERE t.ticket_hash = ?
-            AND t.connection_id = ?
             AND t.app_id = ?
             AND r.app_id = ?
             AND u.status = 'ACTIVE'
@@ -131,7 +130,7 @@ export class TicketService {
             AND t.consumed_at IS NULL
             AND t.expires_at > CURRENT_TIMESTAMP(3)
           FOR UPDATE`,
-        [sha256(ticket), expectedConnectionId, expectedAppId, expectedAppId],
+        [sha256(ticket), expectedAppId, expectedAppId],
       );
       const row = rows[0];
       if (!row) throw new AppError('ticket invalid', 401, 'INVALID_STUDIO_TICKET');
