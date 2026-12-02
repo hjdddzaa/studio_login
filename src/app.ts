@@ -1317,7 +1317,6 @@ export async function buildApp(dependencies: AppDependencies): Promise<FastifyIn
   app.post('/api/internal/studio/tickets/verify', async request => {
     const query = z.object({
       app_id: z.string().min(1).max(64),
-      connection_id: z.string().min(1).max(64),
     }).parse(request.query);
     const body = z.object({
       bllFields: z.object({ ticket: z.string() }),
@@ -1325,7 +1324,6 @@ export async function buildApp(dependencies: AppDependencies): Promise<FastifyIn
     const identity = await tickets.consume(
       body.bllFields.ticket,
       query.app_id,
-      query.connection_id,
     );
     return {
       code: 0,

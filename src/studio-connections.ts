@@ -108,6 +108,12 @@ function callbackUrl(
   return url.toString();
 }
 
+function ticketCallbackUrl(baseUrl: string, appId: string): string {
+  const url = new URL(join(baseUrl, '/api/internal/studio/tickets/verify'));
+  url.searchParams.set('app_id', appId);
+  return url.toString();
+}
+
 function equalSecret(expected: string, supplied: string): boolean {
   const left = Buffer.from(expected);
   const right = Buffer.from(supplied);
@@ -170,12 +176,7 @@ export class StudioConnectionService {
       throw new AppError(message('connections.tokenTooShort'), 400, 'INTEGRATION_TOKEN_TOO_SHORT');
     }
 
-    const ticketUrl = callbackUrl(
-      callbackBaseUrl,
-      '/api/internal/studio/tickets/verify',
-      connectionId,
-      appId,
-    );
+    const ticketUrl = ticketCallbackUrl(callbackBaseUrl, appId);
     const estimateUrl = callbackUrl(
       callbackBaseUrl,
       '/api/studio/baseline/tasks',
@@ -275,12 +276,7 @@ export class StudioConnectionService {
     if (!name) {
       throw new AppError(message('connections.nameRequired'), 400, 'CONNECTION_NAME_REQUIRED');
     }
-    const ticketUrl = callbackUrl(
-      callbackBaseUrl,
-      '/api/internal/studio/tickets/verify',
-      input.connectionId,
-      appId,
-    );
+    const ticketUrl = ticketCallbackUrl(callbackBaseUrl, appId);
     const values = [
       name,
       studioBaseUrl,

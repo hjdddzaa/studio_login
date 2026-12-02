@@ -1701,7 +1701,7 @@ describe('studio-login MVP', () => {
 
     const verify = await app.inject({
       method: 'POST',
-      url: '/api/internal/studio/tickets/verify?app_id=acc_demo&connection_id=acc_demo',
+      url: '/api/internal/studio/tickets/verify?app_id=acc_demo',
       payload: { bllFields: { ticket } },
     });
     expect(verify.statusCode).toBe(200);
@@ -1709,7 +1709,7 @@ describe('studio-login MVP', () => {
     expect(verify.json().data.userId).toBe('worker');
     const replay = await app.inject({
       method: 'POST',
-      url: '/api/internal/studio/tickets/verify?app_id=acc_demo&connection_id=acc_demo',
+      url: '/api/internal/studio/tickets/verify?app_id=acc_demo',
       payload: { bllFields: { ticket } },
     });
     expect(replay.statusCode).toBe(401);
@@ -2001,6 +2001,11 @@ describe('studio-login MVP', () => {
       },
     });
     expect(updatedSecondConnection.statusCode).toBe(200);
+    const ticketRegistrations = studioRequestBodies.filter(request =>
+      request.path === '/integration/api/v1/app-ticket-configs/register');
+    expect(new Set(ticketRegistrations.map(request => request.body.ticketUrl))).toEqual(new Set([
+      'http://studio-login.test/api/internal/studio/tickets/verify?app_id=acc_demo',
+    ]));
 
     const group = await app.inject({
       method: 'POST',
@@ -2062,17 +2067,29 @@ describe('studio-login MVP', () => {
     const ticket = launchUrl.searchParams.get('ticket');
     expect(ticket).toBeTruthy();
 
-    const wrongConnection = await app.inject({
+    const legacyMismatchedConnection = await app.inject({
       method: 'POST',
       url: `/api/internal/studio/tickets/verify?app_id=acc_demo&connection_id=${defaultConnectionId}`,
       payload: { bllFields: { ticket } },
     });
-    expect(wrongConnection.statusCode).toBe(401);
+    expect(legacyMismatchedConnection.statusCode).toBe(200);
+    expect(legacyMismatchedConnection.json().data.LoginUserObject).toEqual({
+      t_b001_user_id: 'worker-second',
+      t_b002_merchant_id: 'studio_project_2',
+    });
 
+    const secondLaunch = await app.inject({
+      method: 'POST',
+      url: '/api/studio/tickets/launch',
+      headers: { cookie: userCookie },
+    });
+    expect(secondLaunch.statusCode).toBe(200);
+    const secondTicket = new URL(secondLaunch.json().launchUrl as string).searchParams.get('ticket');
+    expect(secondTicket).toBeTruthy();
     const verified = await app.inject({
       method: 'POST',
-      url: `/api/internal/studio/tickets/verify?app_id=acc_demo&connection_id=${connectionId}`,
-      payload: { bllFields: { ticket } },
+      url: '/api/internal/studio/tickets/verify?app_id=acc_demo',
+      payload: { bllFields: { ticket: secondTicket } },
     });
     expect(verified.statusCode).toBe(200);
     expect(verified.json().data.LoginUserObject).toEqual({
